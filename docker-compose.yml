@@ -1,0 +1,55 @@
+services:
+  backend-app:
+    container_name: backend-app
+    build: ./
+    restart: unless-stopped
+    ports:
+      - 8080:8080
+    env_file:
+      - ./.env
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
+    # networks:
+    #   - postgresdb_checkout-network
+      
+  # nginx:
+  #   build: ./nginx/
+  #   container_name: nginx-proxy
+    # volumes:
+    #   - certbot-etc:/etc/letsencrypt
+    #   - certbot-var:/var/lib/letsencrypt
+    #   - web-root:/var/www/html
+    # ports:
+    #   - "80:80"
+    #   - "443:443"
+    # networks:
+    #   - postgresdb_checkout-network
+    # depends_on:
+    #   - backend-app
+
+  # certbot:
+  #   image: certbot/certbot
+  #   container_name: certbot
+  #   volumes:
+  #     - certbot-etc:/etc/letsencrypt
+  #     - certbot-var:/var/lib/letsencrypt
+  #     - web-root:/var/www/html
+  #   depends_on:
+  #     - nginx
+  #   command: certonly --webroot --webroot-path=/var/www/html \
+  #     --email eliabedosreis@gmail.com --agree-tos --no-eff-email \
+  #     --force-renewal -d api.sistemapay.com.br
+
+# volumes:
+#   certbot-etc:
+#   certbot-var:
+#   web-root:
+#     driver: local
+#     driver_opts:
+#       type: none
+#       device: /home/admin/node_project/views/
+#       o: bind
+
+# networks:
+#   postgresdb_checkout-network:
+#     external: true

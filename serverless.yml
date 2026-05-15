@@ -1,0 +1,24 @@
+service: checkout-api-sls
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  profile: default
+  memorySize: 1024
+  timeout: 10
+  stage: dev
+
+plugins:
+  - serverless-offline
+
+functions:
+  pay-sale:
+    handler: src/handlers/paySale/handler.handler
+    name: "paySale"
+    description: "processo de pagamento do cliente"
+    events:
+      - http:
+          path: paySale
+          method: post
+          cors: true

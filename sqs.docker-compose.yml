@@ -1,0 +1,14 @@
+services:
+  localstack:
+    image: localstack/localstack:latest
+    container_name: localstack
+    ports:
+      - "4566:4566"
+      - "4571:4571"
+    environment:
+      - SERVICES=sqs,ses
+      - DEBUG=1
+      - DATA_DIR=/home/localstack/data
+    volumes:
+      - "/home/pk/localstack:/home/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"

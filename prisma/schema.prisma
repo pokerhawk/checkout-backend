@@ -1,0 +1,381 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "rhel-openssl-1.0.x"]//if you use windows you must specify it here (, "windows")
+}
+
+datasource db {
+    provider = "postgresql"
+    url = env("DATABASE_URL")
+}
+
+//////////////////////////////////////**************/////////////////////////////////////////////////////
+
+model User {
+    id                      String              @id @default(uuid())
+    userType                UserTypeEnum        @default(seller)
+    name                    String
+    email                   String              @unique
+    password                String
+    document                String?
+    birthdate               String?
+    phone                   String?
+    banner                  Image[]
+    acquirer                AcquirerEnum        @default(marlin)
+    mfaEnabled              Boolean             @default(false)
+    mfaSecret               String?
+    ownerId                 String?
+    createdAt               DateTime            @default(now())
+    updatedAt               DateTime            @updatedAt
+    deletedAt               DateTime?
+    Address                 Address?
+    Establishment           Establishment?      @relation(fields: [establishmentId], references: [id])
+    establishmentId         String?
+    Clients                 Client[]
+}
+
+model Balance {
+    id                  String          @id @default(uuid())
+    totalAvailable      Decimal         @default(0)
+    totalBlocked        Decimal         @default(0)
+    createdAt           DateTime        @default(now())
+    updatedAt           DateTime        @updatedAt
+    deletedAt           DateTime?
+    
+    Establishment       Establishment?  @relation(fields: [establishmentId], references: [id])
+    establishmentId     String?         @unique()
+    userId              String?         @unique()
+}
+
+model ExternalAccounts {
+    id              String                      @id @default(uuid())
+    type            String                      @unique()
+    status          ExternalAccountStatusEnum   @default(active)
+    externalId      String?                     @unique()
+    x_api_token     String?
+    payload         Json?
+    createdAt       DateTime                    @default(now())
+    updatedAt       DateTime                    @updatedAt
+    deletedAt       DateTime?
+    
+    Establishment           Establishment?      @relation(fields: [establishmentId], references: [id])
+    establishmentId         String?             @unique()
+}
+
+model Address {
+    id                      String          @id @default(uuid())
+    ddd                     String?
+    phone                   String?
+    zipcode                 String
+    state                   String
+    city                    String
+    address                 String
+    neighborhood            String
+    number                  String
+    complement              String?
+    createdAt               DateTime        @default(now())
+    updatedAt               DateTime        @updatedAt
+    deletedAt               DateTime?
+
+    User                    User?           @relation(fields: [userId], references: [id])
+    userId                  String?         @unique()
+
+    Client                  Client?         @relation(fields: [clientId], references: [id])
+    clientId                String?         @unique()
+
+    Establishment           Establishment?  @relation(fields: [establishmentId], references: [id])
+    establishmentId         String?         @unique()
+}
+
+model Establishment {
+    id                      String          @id @default(uuid())
+    entityType              EntityTypeEnum
+    fullName_SocialReason   String
+    cpf_cnpj                String
+    email                   String?
+    foundationDate          String?
+    estimatedRevenue        String?
+    observation             String?
+    personalPhone           String?
+    phone                   String?
+    planIdentifier          String?
+    posQuantity             String?
+    proof                   String?
+    active                  Boolean         @default(false)
+    cbkFixed                Boolean         @default(true)
+    cbkGuarantee            Boolean         @default(true)
+    createdAt               DateTime        @default(now())
+    updatedAt               DateTime        @updatedAt
+    deletedAt               DateTime?
+
+    Sales                   Sale[]
+    Users                   User[]
+    Links                   Link[]
+    ExternalAccounts        ExternalAccounts[]
+
+    Address                 Address?
+    Balance                 Balance?
+    BankAccount             BankAccount?
+    taxTableId              String?
+
+    ownerId                 String          @unique()
+}
+
+model BankAccount {
+    id              String          @id @default(uuid())
+    name            String
+    type            BankAccTypeEnum
+    document        String
+    bank            String
+    bankDigit       String?
+    agency          String
+    agencyDigit     String?
+    number          String
+    pixType         PixEnum?
+    pixKey          String?
+    createdAt       DateTime        @default(now())
+    updatedAt       DateTime        @updatedAt
+    deletedAt       DateTime?
+
+    Establishment   Establishment?  @relation(fields: [establishmentId], references: [id])
+    establishmentId String          @unique
+}
+
+model Sale {
+    id                      String              @id @default(uuid())
+    status                  SaleStatusEnum      @default(pending)
+    statusMessage           String?
+    value                   Int                 @default(0)
+    baseValue               Int                 @default(0)
+    paymentMethod           PaymentMethodEnum
+    recipient               Boolean             @default(false)
+    recipientName           String?
+    recipient_cpf_cnpj      String?
+    linkId                  String
+    externalKey             String?
+    productInfo             Json?
+    installments            Int?
+    creditCardBrand         CreditCardBrands?
+    createdAt               DateTime            @default(now())
+    updatedAt               DateTime            @updatedAt
+    deletedAt               DateTime?
+
+    userId                  String
+    subSellerId             String?
+    Transactions            Transaction[]
+
+    Establishment           Establishment       @relation(fields: [establishmentId], references: [id])
+    establishmentId         String
+
+    Client                  Client              @relation(fields: [clientId], references: [id])
+    clientId                String
+}
+
+model Transaction {
+    id                      String          @id @default(uuid())
+    title                   String
+    status                  String
+    value                   Int
+    method                  String
+    expirationDate          String
+    pixCode                 String?
+    pixQRCodeImage          String?
+    externalId              String?         @unique()
+    createdAt               DateTime        @default(now())
+    updatedAt               DateTime        @updatedAt
+    deletedAt               DateTime?
+    payload                 Json?
+    Sale                    Sale            @relation(fields: [saleId], references: [id])
+    saleId                  String
+    userId                  String?
+}
+
+model Link {
+    id                      String              @id @default(uuid())
+    name                    String
+    price                   Int
+    orders                  Int                 @default(0)
+    installments            Int                 @default(12)
+    status                  LinkStatusEnum      @default(active)
+    expirationDate          DateTime?
+    createdAt               DateTime            @default(now())
+    updatedAt               DateTime            @updatedAt
+    deletedAt               DateTime?
+    creatorId               String
+    Establishment           Establishment       @relation(fields: [establishmentId], references: [id])
+    establishmentId         String
+    chargebackOwner         ChargebackOwnerEnum @default(acquirer)
+    taxPayer                TaxPayerEnum        @default(client)
+}
+
+model Client {
+    id                      String          @id @default(uuid())
+    name                    String
+    email                   String
+    cpf_cnpj                String
+    barteUuid               String?         @unique()
+    createdAt               DateTime        @default(now())
+    updatedAt               DateTime        @updatedAt
+    deletedAt               DateTime?
+    Sale                    Sale[]
+    CreditCard              CreditCard[]
+    User                    User        @relation(fields: [userId], references: [id])
+    userId                  String
+    Address                 Address?
+}
+
+model CreditCard {
+    id          String          @id @default(uuid())
+    holder      String
+    number      String          @unique()
+    expiration  String
+    cvv         String
+    brand       CreditCardBrands?
+    createdAt   DateTime        @default(now())
+    updatedAt   DateTime        @updatedAt
+    deletedAt   DateTime?
+    externalId  String?
+    Client      Client          @relation(fields: [clientId], references: [id])
+    clientId    String
+}
+
+model Abandonment {
+    id              String          @id @default(uuid())
+    clientName      String
+    clientEmail     String
+    clientData      Json?
+    clientAddress   Json?
+    createdAt       DateTime        @default(now())
+    updatedAt       DateTime        @updatedAt
+    deletedAt       DateTime?
+    linkId          String
+    sellerId        String
+}
+
+model Image {
+    id          String      @id @default(uuid())
+    type        ImageEnum   @default(banner)
+    data        Bytes
+    mimeType    String
+    size        Int
+    filename    String
+    width       Int?
+    height      Int?
+    createdAt   DateTime    @default(now())
+    updatedAt   DateTime    @updatedAt
+    deletedAt   DateTime?
+    User        User        @relation(fields: [userId], references: [id])
+    userId      String
+}
+
+model TaxTable {
+    id                  String      @id @default(uuid())
+    name                String
+    acquirer            String
+    mastercard          String[]
+    visa                String[]
+    dinersClub          String[]
+    cabal               String[]
+    jcb                 String[]
+    discover            String[]
+    banescard           String[]
+    aura                String[]
+    americanExpress     String[]
+    elo                 String[]
+    hiperCard           String[]
+    hiper               String[]
+    baseTableId         String?
+    isChargeBackTable   Boolean     @default(false)
+}
+
+
+//////////////////////////////////////**************/////////////////////////////////////////////////////
+
+enum UserTypeEnum {
+    owner
+    admin
+    support
+    seller
+    co_seller
+    sub_seller
+}
+
+enum LinkStatusEnum {
+    active
+    disabled
+    paid
+}
+
+enum ExternalAccountStatusEnum {
+    active
+    inactive
+    pending
+    refused
+}
+
+enum EntityTypeEnum {
+    PF
+    PJ
+}
+
+enum BankAccTypeEnum {
+    CC //conta corrente
+    CP //conta poupanca
+}
+
+enum SaleStatusEnum {
+    pending
+    confirmed
+    cancelled
+    denied
+}
+
+enum PaymentMethodEnum {
+    PIX
+    CREDIT_CARD
+    BANK_SLIP
+}
+
+enum ImageEnum {
+    banner
+    profile
+}
+
+enum ChargebackOwnerEnum {
+    seller
+    acquirer
+}
+
+enum TaxPayerEnum {
+    client
+    establishment
+}
+
+enum AcquirerEnum {
+    barte
+    marlin
+    sqala
+    zoop
+    pagBank
+}
+
+enum CreditCardBrands {
+    mastercard
+    visa
+    dinersClub
+    cabal
+    jcb
+    discover
+    banescard
+    aura
+    americanExpress
+    elo
+    hiperCard
+    hiper
+}
+
+enum PixEnum {
+    cpf
+    cnpj
+    email
+    phone
+}

@@ -1,0 +1,24 @@
+services:
+  checkout-db:
+    image: postgres:latest
+    container_name: checkout-db
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: z1X~P@y
+      POSTGRES_DB: checkout
+    volumes:
+      - postgres:/var/lib/postgres/data
+    ports:
+      - "5432:5432"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - checkout-network
+
+volumes:
+  postgres:
+
+networks:
+  checkout-network:
+    driver: bridge
